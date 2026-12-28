@@ -18,12 +18,14 @@ VNG = ROOT / "v2rayng"
 APP = VNG / "V2rayNG" / "app"
 RES = APP / "src" / "main" / "res"
 
-# ---- 1) app name -------------------------------------------------------
+# ---- 1) app name + user-visible strings --------------------------------
 sp = RES / "values" / "strings.xml"
 s = sp.read_text(encoding="utf-8")
 s2 = re.sub(r'(<string name="app_name"[^>]*>)[^<]*(</string>)',
             r'\g<1>Shadow\g<2>', s, count=1)
 assert s2 != s, "app_name not patched (pattern mismatch)"
+s2 = s2.replace('<string name="notification_channel_service">v2rayNG service</string>',
+                '<string name="notification_channel_service">Shadow service</string>')
 sp.write_text(s2, encoding="utf-8")
 
 # ---- 2) gradle: id / version / ndk / output names ----------------------
