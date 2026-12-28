@@ -27,11 +27,11 @@ jobs:
           log-accepted-android-sdk-licenses: false
           packages: 'platforms;android-34 build-tools;34.0.0 platform-tools'
 
-      - name: Install Gradle 8.7.2
+      - name: Install Gradle 8.9
         run: |
-          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7.2-bin.zip
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
           unzip -q /tmp/gradle.zip -d "$HOME/gradle-dist"
-          echo "$HOME/gradle-dist/gradle-8.7.2/bin" >> "$GITHUB_PATH"
+          echo "$HOME/gradle-dist/gradle-8.9/bin" >> "$GITHUB_PATH"
 
       - name: Decode keystore
         env:
