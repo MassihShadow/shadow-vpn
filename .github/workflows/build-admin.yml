@@ -1,0 +1,72 @@
+name: Build Shadow Admin APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'admin-app/**'
+      - '.github/workflows/build-admin.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          packages: 'platforms;android-34 build-tools;34.0.0 platform-tools'
+
+      - name: Install Gradle 8.7.2
+        run: |
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7.2-bin.zip
+          unzip -q /tmp/gradle.zip -d "$HOME/gradle-dist"
+          echo "$HOME/gradle-dist/gradle-8.7.2/bin" >> "$GITHUB_PATH"
+
+      - name: Decode keystore
+        env:
+          KS_B64: ${{ secrets.APP_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/shadow-release.jks"
+          ls -la "$RUNNER_TEMP/shadow-release.jks"
+
+      - name: Build APK
+        working-directory: admin-app
+        env:
+          KS_FILE: ${{ runner.temp }}/shadow-release.jks
+          KS_PASS: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.APP_KEYSTORE_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.APP_KEYSTORE_KEY_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp admin-app/app/build/outputs/apk/release/app-release.apk out/Shadow_Admin_1.0.0.apk
+          ls -la out/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shadow-Admin-APK
+          path: out/
+
+      - name: Publish release
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: out/Shadow_Admin_1.0.0.apk
+          tag: admin-v1.0.0
+          overwrite: true
+          release_name: Shadow Admin v1.0.0
+          body: "اپلیکیشن اندرویدی پنل مدیریت Shadow: ساخت/ویرایش/حذف پروفایل، تعیین حجم و مدت، فعال/غیرفعال، لینک کانفیگ و سابسکریپشن برای هر نفر."
