@@ -1,16 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="22dp"
-        android:paddingEnd="22dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp">
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="4dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -25,166 +24,150 @@
                 android:layout_weight="1"
                 android:textColor="@color/text"
                 android:textSize="18sp"
-                android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="12sp"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp"
                 android:paddingTop="3dp"
-                android:paddingBottom="3dp" />
+                android:paddingBottom="3dp"
+                android:textSize="11sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/tvDInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:textColor="@color/mut"
-            android:textSize="13sp" />
+            android:textSize="12sp"
+            android:lineSpacingExtra="3dp" />
 
         <TextView
             android:id="@+id/tvDUuid"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:textColor="@color/mut"
             android:textSize="11sp"
             android:fontFamily="monospace"
-            android:textIsSelectable="true" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="لینک کانفیگ (vless)"
-            android:textColor="@color/cyan"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:maxLines="1"
+            android:ellipsize="middle" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginTop="4dp">
+            android:layout_marginTop="10dp">
 
             <Button
-                android:id="@+id/btnDVlessCopy"
+                android:id="@+id/btnQ7"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="کپی لینک" />
+                android:textSize="12sp"
+                android:text="+۷ روز" />
 
             <Button
-                android:id="@+id/btnDVlessShare"
+                android:id="@+id/btnQ30"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:text="اشتراک‌گذاری" />
+                android:layout_marginStart="6dp"
+                android:textSize="12sp"
+                android:text="+۳۰ روز" />
+
+            <Button
+                android:id="@+id/btnQ10G"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:textSize="12sp"
+                android:text="+۱۰ گیگ" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvDVless"
+        <LinearLayout
+            android:id="@+id/linkRows"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_card"
-            android:padding="10dp"
-            android:textColor="@color/mut"
-            android:textSize="11sp"
-            android:fontFamily="monospace"
-            android:textIsSelectable="true" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="لینک سابسکریپشن (برای ایمپورت در اپ Shadow)"
-            android:textColor="@color/cyan"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:orientation="vertical"
+            android:layout_marginTop="10dp" />
 
         <LinearLayout
+            android:id="@+id/customRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="4dp">
+            android:orientation="vertical"
+            android:layout_marginTop="8dp">
+
+            <TextView
+                android:id="@+id/tvDCustom"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/mut"
+                android:textSize="11sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
 
             <Button
-                android:id="@+id/btnDSubCopy"
-                android:layout_width="0dp"
+                android:id="@+id/btnDCustom"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="کپی لینک" />
-
-            <Button
-                android:id="@+id/btnDSubShare"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:text="اشتراک‌گذاری" />
+                android:layout_marginTop="4dp"
+                android:textSize="12sp"
+                android:text="ویرایش کانفیگ سفارشی" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvDSub"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_card"
-            android:padding="10dp"
-            android:textColor="@color/mut"
-            android:textSize="11sp"
-            android:fontFamily="monospace"
-            android:textIsSelectable="true" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginTop="18dp">
-
-            <Button
-                android:id="@+id/btnDEdit"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="ویرایش" />
+            android:layout_marginTop="12dp">
 
             <Button
                 android:id="@+id/btnDToggle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:text="قطع دسترسی" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="8dp">
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/btnDReset"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:textSize="12sp"
                 android:text="صفر کردن مصرف" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="6dp">
+
+            <Button
+                android:id="@+id/btnDEdit"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="12sp"
+                android:text="ویرایش" />
 
             <Button
                 android:id="@+id/btnDDelete"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
+                android:textSize="12sp"
+                android:textColor="@color/danger"
                 android:text="حذف" />
         </LinearLayout>
     </LinearLayout>

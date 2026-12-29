@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="تغییر رمز پنل (اختیاری)"
+            android:textColor="@color/text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etSUser"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:hint="نام کاربری جدید (خالی = بدون تغییر)"
+            android:inputType="text"
+            android:maxLines="1" />
+
+        <EditText
+            android:id="@+id/etSPass"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:hint="رمز جدید (خالی = بدون تغییر)"
+            android:inputType="text"
+            android:maxLines="1" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="PIN قفل اپ"
+            android:textColor="@color/text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etSPin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:hint="PIN چهاررقمی (خالی = بدون تغییر)"
+            android:inputType="numberPassword"
+            android:maxLength="4"
+            android:maxLines="1" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="پروتکل‌های داخل لینک‌ها"
+            android:textColor="@color/text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <CheckBox
+            android:id="@+id/cbVless"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="VLESS"
+            android:textColor="@color/text" />
+
+        <CheckBox
+            android:id="@+id/cbVmess"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="VMESS"
+            android:textColor="@color/text" />
+
+        <CheckBox
+            android:id="@+id/cbTrojan"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="TROJAN"
+            android:textColor="@color/text" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="اتصال با IP جایگزین"
+            android:textColor="@color/text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <CheckBox
+            android:id="@+id/cbSIpFix"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="اجبار اتصال از IP مشخص کلادفلر"
+            android:textColor="@color/text" />
+
+        <EditText
+            android:id="@+id/etSIp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="مثلاً 104.16.160.3"
+            android:inputType="text"
+            android:maxLines="1" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="لاگ عملیات (۱۲ مورد آخر)"
+            android:textColor="@color/text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/mut"
+            android:textSize="11sp"
+            android:fontFamily="monospace" />
+    </LinearLayout>
+</ScrollView>

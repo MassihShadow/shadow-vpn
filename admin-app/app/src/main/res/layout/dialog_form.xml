@@ -3,63 +3,33 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingStart="22dp"
-    android:paddingEnd="22dp"
-    android:paddingTop="10dp"
-    android:paddingBottom="6dp">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="نام پروفایل"
-        android:textColor="@color/mut"
-        android:textSize="12sp" />
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingTop="8dp">
 
     <EditText
         android:id="@+id/etFName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="مثلاً علی یا خانواده مامان"
+        android:hint="نام پروفایل (همان نامی که گیرنده می‌بیند)"
         android:inputType="text"
         android:maxLines="1" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="حجم ترافیک (گیگابایت)"
-        android:textColor="@color/mut"
-        android:textSize="12sp" />
 
     <EditText
         android:id="@+id/etFQuota"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="خالی یا 0 یعنی نامحدود"
+        android:layout_marginTop="8dp"
+        android:hint="حجم به گیگابایت (خالی = نامحدود)"
         android:inputType="numberDecimal"
         android:maxLines="1" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="مدت اعتبار (روز)"
-        android:textColor="@color/mut"
-        android:textSize="12sp" />
 
     <EditText
         android:id="@+id/etFDays"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="خالی یا 0 یعنی بدون انقضا"
-        android:inputType="numberDecimal"
-        android:maxLines="1" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="در حالت ویرایش، مدت اعتبار از همین لحظه دوباره حساب می‌شود."
-        android:textColor="@color/mut"
-        android:textSize="11sp" />
+        android:hint="مدت به روز (خالی = بدون انقضا)"
+        android:inputType="number"
+        android:maxLines="1" />
 </LinearLayout>

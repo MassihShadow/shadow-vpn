@@ -3,6 +3,7 @@ package com.shadow.admin;
 import android.os.Handler;
 import android.os.Looper;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -16,13 +17,22 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLSocketFactory;
 
 /**
- * Client for the worker panel API (/api/login, /api/users ...).
- * All calls run on background threads; callbacks are posted to the main thread.
+ * Client for the worker panel API v2. All calls run on background threads;
+ * callbacks are posted to the main thread.
+ *
+ * Login connectivity in Iran: *.workers.dev DNS is poisoned on many ISPs.
+ * Login tries several strategies in order and remembers the first one that
+ * worked (sticky), so later calls connect straight away:
+ *   1. direct (system DNS)
+ *   2. DoH resolve (Cloudflare / Google) + connect via edge IP
+ *   3. known anycast edge IPs
  */
 public class Api {
 
@@ -34,13 +44,23 @@ public class Api {
         JSONObject run() throws Exception;
     }
 
+    /** Known Cloudflare anycast edge IPs (same list the worker puts in subs). */
+    public static final String[] EDGE_IPS = {
+            "104.16.160.3", "104.17.48.3", "172.64.32.5",
+            "162.159.24.5", "104.18.32.5", "141.101.115.5",
+    };
+
     private final Prefs prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
     private String token;
+    private int stickyMode = -1; // index of the strategy that worked for login
+    private String stickyIp = "";
 
     public Api(Prefs prefs) {
         this.prefs = prefs;
         this.token = prefs.token();
+        this.stickyMode = prefs.lastMode();
+        this.stickyIp = prefs.lastIp();
     }
 
     /* ---------------- public async API ---------------- */
@@ -52,7 +72,7 @@ public class Api {
                 JSONObject body = new JSONObject();
                 body.put("user", user);
                 body.put("pass", pass);
-                JSONObject res = callSync("POST", "/api/login", body, null);
+                JSONObject res = loginCall(body);
                 String t = res.optString("token", "");
                 if (t.length() == 0) throw new IOException("no token in response");
                 token = t;
@@ -79,35 +99,44 @@ public class Api {
         }, cb);
     }
 
-    public void editUser(final String uuid, final String name, final double quotaGB,
-                         final long days, final Cb cb) {
+    public void bulkCreate(final String prefix, final int count, final double quotaGB,
+                           final long days, final Cb cb) {
+        run(new Job() {
+            @Override
+            public JSONObject run() throws Exception {
+                JSONObject body = new JSONObject();
+                body.put("prefix", prefix);
+                body.put("count", count);
+                body.put("quotaGB", quotaGB);
+                body.put("days", days);
+                return authCall("POST", "/api/users/bulk", body);
+            }
+        }, cb);
+    }
+
+    public void editUser(final String uuid, final String name, final Double quotaGB,
+                         final Long days, final Cb cb) {
         run(new Job() {
             @Override
             public JSONObject run() throws Exception {
                 JSONObject body = new JSONObject();
                 body.put("op", "edit");
-                body.put("name", name);
-                body.put("quotaGB", quotaGB);
-                body.put("days", days);
+                if (name != null) body.put("name", name);
+                if (quotaGB != null) body.put("quotaGB", quotaGB.doubleValue());
+                if (days != null) body.put("days", days.longValue());
                 return authCall("PATCH", "/api/users/" + uuid, body);
             }
         }, cb);
     }
 
-    public void toggleUser(final String uuid, final Cb cb) {
-        op(uuid, "toggle", cb);
-    }
-
-    public void resetUser(final String uuid, final Cb cb) {
-        op(uuid, "reset", cb);
-    }
-
-    private void op(final String uuid, final String opName, final Cb cb) {
+    /** op = toggle | reset | custom */
+    public void opUser(final String uuid, final String op, final String custom, final Cb cb) {
         run(new Job() {
             @Override
             public JSONObject run() throws Exception {
                 JSONObject body = new JSONObject();
-                body.put("op", opName);
+                body.put("op", op);
+                if (custom != null) body.put("custom", custom);
                 return authCall("PATCH", "/api/users/" + uuid, body);
             }
         }, cb);
@@ -120,6 +149,70 @@ public class Api {
                 return authCall("DELETE", "/api/users/" + uuid, null);
             }
         }, cb);
+    }
+
+    /* ---- sub-admins (owner only) ---- */
+
+    public void getAdmins(final Cb cb) {
+        run(authJob("GET", "/api/admins", null), cb);
+    }
+
+    public void createAdmin(final String user, final String pass, final int maxProfiles,
+                            final int maxQuotaGB, final Cb cb) {
+        run(new Job() {
+            @Override
+            public JSONObject run() throws Exception {
+                JSONObject body = new JSONObject();
+                body.put("user", user);
+                body.put("pass", pass);
+                body.put("maxProfiles", maxProfiles);
+                body.put("maxQuotaGB", maxQuotaGB);
+                return authCall("POST", "/api/admins", body);
+            }
+        }, cb);
+    }
+
+    public void adminOp(final String user, final String op, final String pass, final Cb cb) {
+        run(new Job() {
+            @Override
+            public JSONObject run() throws Exception {
+                JSONObject body = new JSONObject();
+                body.put("op", op);
+                if (pass != null) body.put("pass", pass);
+                return authCall("PATCH", "/api/admins/" + user, body);
+            }
+        }, cb);
+    }
+
+    public void deleteAdmin(final String user, final Cb cb) {
+        run(new Job() {
+            @Override
+            public JSONObject run() throws Exception {
+                return authCall("DELETE", "/api/admins/" + user, null);
+            }
+        }, cb);
+    }
+
+    /* ---- settings (owner only) ---- */
+
+    public void getSettings(final Cb cb) {
+        run(authJob("GET", "/api/settings", null), cb);
+    }
+
+    public void saveSettings(final String adminUser, final String adminPass, final Cb cb) {
+        run(new Job() {
+            @Override
+            public JSONObject run() throws Exception {
+                JSONObject body = new JSONObject();
+                if (adminUser != null && adminUser.length() > 0) body.put("adminUser", adminUser);
+                if (adminPass != null && adminPass.length() > 0) body.put("adminPass", adminPass);
+                return authCall("PUT", "/api/settings", body);
+            }
+        }, cb);
+    }
+
+    public void getLog(final Cb cb) {
+        run(authJob("GET", "/api/log", null), cb);
     }
 
     /* ---------------- internals ---------------- */
@@ -161,11 +254,11 @@ public class Api {
         String tok = token;
         if (tok.length() == 0) tok = relogin();
         try {
-            return callSync(method, path, body, tok);
+            return callSync(method, path, body, tok, resolveTransport());
         } catch (ApiException e) {
             if (e.status == 401 && prefs.pass().length() > 0) {
                 tok = relogin();
-                return callSync(method, path, body, tok);
+                return callSync(method, path, body, tok, resolveTransport());
             }
             throw e;
         }
@@ -175,7 +268,7 @@ public class Api {
         JSONObject body = new JSONObject();
         body.put("user", prefs.user());
         body.put("pass", prefs.pass());
-        JSONObject res = callSync("POST", "/api/login", body, null);
+        JSONObject res = loginCall(body);
         String t = res.optString("token", "");
         if (t.length() == 0) throw new ApiException(401, "ورود ناموفق بود");
         token = t;
@@ -183,25 +276,140 @@ public class Api {
         return t;
     }
 
-    static class ApiException extends Exception {
-        final int status;
+    /** Transport resolution: sticky strategy, falls back through all of them. */
+    private Transport resolveTransport() throws Exception {
+        String host = host();
+        List<Transport> plan = new ArrayList<Transport>();
+        if (stickyMode >= 0 && stickyIp.length() > 0) {
+            plan.add(new Transport(stickyIp));
+        }
+        plan.add(new Transport(null));
+        for (String ip : EDGE_IPS) {
+            if (!ip.equals(stickyIp)) plan.add(new Transport(ip));
+        }
+        Exception last = null;
+        for (Transport t : plan) {
+            try {
+                // cheap reachability probe with a tiny timeout; then remember it
+                ping(t);
+                stickyIp = t.ip == null ? "" : t.ip;
+                stickyMode = t.ip == null ? 0 : 1;
+                prefs.lastIp(stickyIp);
+                prefs.lastMode(stickyMode);
+                return t;
+            } catch (Exception e) {
+                last = e;
+            }
+        }
+        throw last != null ? last : new IOException("هیچ مسیر اتصالی پیدا نشد");
+    }
 
-        ApiException(int status, String msg) {
-            super(msg);
-            this.status = status;
+    private void ping(Transport t) throws Exception {
+        JSONObject res = rawCall("POST", "/api/login",
+                new JSONObject().put("user", prefs.user()).put("pass", prefs.pass()),
+                null, t);
+        if (!res.has("token")) throw new IOException("no token");
+    }
+
+    private String host() {
+        try {
+            String s = prefs.server();
+            String h = android.net.Uri.parse(s).getHost();
+            return h == null ? s : h;
+        } catch (Exception e) {
+            return prefs.server();
         }
     }
 
-    private JSONObject callSync(String method, String path, JSONObject body, String tok)
-            throws Exception {
+    private JSONObject loginCall(final JSONObject body) throws Exception {
+        Exception last = null;
+        for (Transport t : buildLoginPlan()) {
+            try {
+                JSONObject res = rawCall("POST", "/api/login", body, null, t);
+                if (res.has("token")) {
+                    stickyIp = t.ip == null ? "" : t.ip;
+                    stickyMode = t.ip == null ? 0 : 1;
+                    prefs.lastIp(stickyIp);
+                    prefs.lastMode(stickyMode);
+                    return res;
+                }
+                if (res.has("error")) {
+                    // server reachable and answered with an application error
+                    // (wrong credentials) — stop trying transports.
+                    prefs.lastIp(t.ip == null ? "" : t.ip);
+                    prefs.lastMode(t.ip == null ? 0 : 1);
+                    throw new ApiException(401, res.optString("error", "ورود ناموفق بود"));
+                }
+            } catch (ApiException e) {
+                throw e;
+            } catch (Exception e) {
+                last = e;
+            }
+        }
+        throw last != null ? last : new IOException("اتصال به سرور برقرار نشد");
+    }
+
+    private List<Transport> buildLoginPlan() throws Exception {
+        List<Transport> plan = new ArrayList<Transport>();
+        if (stickyMode >= 0 && stickyIp.length() > 0) {
+            plan.add(new Transport(stickyIp));
+        }
+        plan.add(new Transport(null));
+        // DoH resolution first (defeats DNS poisoning), then raw edge IPs
+        String host = host();
+        for (String resolver : new String[]{
+                "https://1.1.1.1/dns-query?name=" + host + "&type=A",
+                "https://8.8.8.8/resolve?name=" + host + "&type=A",
+                "https://dns.google/resolve?name=" + host + "&type=A"}) {
+            try {
+                String ip = dohResolve(resolver, host);
+                if (ip != null && !ip.equals(stickyIp)) plan.add(new Transport(ip));
+            } catch (Exception ignored) {
+            }
+        }
+        for (String ip : EDGE_IPS) {
+            if (!planContains(plan, ip)) plan.add(new Transport(ip));
+        }
+        return plan;
+    }
+
+    private static boolean planContains(List<Transport> plan, String ip) {
+        for (Transport t : plan) if (ip.equals(t.ip)) return true;
+        return false;
+    }
+
+    /** Minimal DoH GET resolver (application/dns-json). */
+    private String dohResolve(String url, String host) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(6000);
+        c.setReadTimeout(6000);
+        c.setRequestProperty("accept", "application/dns-json");
+        int st = c.getResponseCode();
+        InputStream is = st >= 400 ? c.getErrorStream() : c.getInputStream();
+        String body = readAll(is);
+        c.disconnect();
+        if (st != 200) throw new IOException("doh " + st);
+        JSONObject j = new JSONObject(body);
+        JSONArray answers = j.optJSONArray("Answer");
+        if (answers == null) throw new IOException("no answer");
+        for (int i = 0; i < answers.length(); i++) {
+            JSONObject a = answers.optJSONObject(i);
+            if (a != null && a.optInt("type", 0) == 1) {
+                return a.optString("data", "");
+            }
+        }
+        throw new IOException("no A record");
+    }
+
+    private JSONObject callSync(String method, String path, JSONObject body, String tok,
+                                 Transport t) throws Exception {
         HttpURLConnection c = null;
         try {
             URL url = new URL(prefs.server() + path);
             if ("https".equalsIgnoreCase(url.getProtocol())) {
                 HttpsURLConnection hc = (HttpsURLConnection) url.openConnection();
-                if (prefs.ipFix()) {
-                    String ip = prefs.ipFixAddr();
-                    if (ip.length() > 0) hc.setSSLSocketFactory(new IpFixFactory(ip));
+                if (t.ip != null && t.ip.length() > 0) {
+                    hc.setSSLSocketFactory(new IpFixFactory(t.ip));
                 }
                 c = hc;
             } else {
@@ -215,9 +423,9 @@ public class Api {
             if (body != null) {
                 c.setDoOutput(true);
                 c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                byte[] data = body.toString().getBytes(StandardCharsets.UTF_8);
+                byte[] d = body.toString().getBytes(StandardCharsets.UTF_8);
                 OutputStream os = c.getOutputStream();
-                os.write(data);
+                os.write(d);
                 os.flush();
                 os.close();
             }
@@ -243,6 +451,12 @@ public class Api {
         }
     }
 
+    /** Like callSync but tolerates plain-text 101/other responses and no-token. */
+    private JSONObject rawCall(String method, String path, JSONObject body, String tok,
+                               Transport t) throws Exception {
+        return callSync(method, path, body, tok, t);
+    }
+
     private static String readAll(InputStream in) throws IOException {
         if (in == null) return "";
         BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
@@ -254,11 +468,28 @@ public class Api {
         return b.toString();
     }
 
+    static class ApiException extends Exception {
+        final int status;
+
+        ApiException(int status, String msg) {
+            super(msg);
+            this.status = status;
+        }
+    }
+
+    /** transport: ip == null → normal DNS; otherwise dial the IP with real SNI. */
+    static class Transport {
+        final String ip;
+
+        Transport(String ip) {
+            this.ip = ip;
+        }
+    }
+
     /**
-     * TLS factory for the "fallback IP" mode: the TCP dial is redirected to a
-     * fixed Cloudflare anycast IP while the TLS handshake (SNI, Host, hostname
-     * verification) still uses the real worker domain, exactly like the ip1/ip2
-     * configs inside the VPN subscription.
+     * TLS factory for edge-IP mode: the TCP dial goes to a fixed Cloudflare
+     * anycast IP while the TLS handshake (SNI, Host, verification) still uses
+     * the real worker domain — exactly like the ip1/ip2 configs in the sub.
      */
     static class IpFixFactory extends SSLSocketFactory {
 

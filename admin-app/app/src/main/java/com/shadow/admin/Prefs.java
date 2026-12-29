@@ -60,6 +60,68 @@ public class Prefs {
         sp.edit().putString("ipfix_addr", v).apply();
     }
 
+    /** last working transport: mode 0 = direct, 1 = edge-ip; ip = edge ip used */
+    public int lastMode() {
+        return sp.getInt("last_mode", -1);
+    }
+
+    public void lastMode(int v) {
+        sp.edit().putInt("last_mode", v).apply();
+    }
+
+    public String lastIp() {
+        return sp.getString("last_ip", "");
+    }
+
+    public void lastIp(String v) {
+        sp.edit().putString("last_ip", v).apply();
+    }
+
+    /** local app PIN (empty = no pin). Stored as sha-256 hex. */
+    public String pinHash() {
+        return sp.getString("pin_hash", "");
+    }
+
+    public void pinHash(String v) {
+        sp.edit().putString("pin_hash", v).apply();
+    }
+
+    /** remembered panel role: "owner" / "sub" */
+    public String role() {
+        return sp.getString("role", "owner");
+    }
+
+    public void role(String v) {
+        sp.edit().putString("role", v).apply();
+    }
+
+    /** list sort mode: 0=newest, 1=expiring soon, 2=most used */
+    public int sortMode() {
+        return sp.getInt("sort", 0);
+    }
+
+    public void sortMode(int v) {
+        sp.edit().putInt("sort", v).apply();
+    }
+
+    /** list filter: 0=all, 1=active, 2=disabled, 3=expiring soon, 4=quota done */
+    public int filterMode() {
+        return sp.getInt("filter", 0);
+    }
+
+    public void filterMode(int v) {
+        sp.edit().putInt("filter", v).apply();
+    }
+
+    /** protocols included when generating single links (bitmask: 1 vless, 2 vmess, 4 trojan) */
+    public int protocols() {
+        return sp.getInt("protocols", 7);
+    }
+
+    public void protocols(int v) {
+        sp.edit().putInt("protocols", v).apply();
+    }
+
     public void logout() {
         sp.edit().remove("token").apply();
     }
