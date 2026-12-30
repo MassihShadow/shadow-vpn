@@ -7,9 +7,16 @@ import android.content.SharedPreferences;
 public class Prefs {
 
     private final SharedPreferences sp;
+    private final Context ctx;
 
     public Prefs(Context c) {
         sp = c.getSharedPreferences("shadow_admin", Context.MODE_PRIVATE);
+        ctx = c.getApplicationContext();
+    }
+
+    /** app context for background helpers (crash reporting). */
+    public Context ctx() {
+        return ctx;
     }
 
     public String server() {
@@ -124,5 +131,10 @@ public class Prefs {
 
     public void logout() {
         sp.edit().remove("token").apply();
+    }
+
+    /** wipe all stored state (used by the crash screen reset button). */
+    public void reset() {
+        sp.edit().clear().apply();
     }
 }

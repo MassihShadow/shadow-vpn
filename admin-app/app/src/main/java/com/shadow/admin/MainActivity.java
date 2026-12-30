@@ -24,6 +24,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -75,6 +76,22 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try {
+            boot(false);
+        } catch (Throwable t) {
+            CrashShield.save(this, t);
+            showCrashScreen(CrashShield.reportText(this, t), true);
+        }
+    }
+
+    private void boot(boolean skipCrashCheck) {
+        if (!skipCrashCheck) {
+            String prev = CrashShield.pending(this);
+            if (prev.length() > 0) {
+                showCrashScreen(prev, true);
+                return;
+            }
+        }
         setContentView(R.layout.activity_main);
         prefs = new Prefs(this);
         api = new Api(prefs);
@@ -163,6 +180,151 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* ---------------- crash screen ---------------- */
+
+    /**
+     * Programmatic error screen (no XML inflate) shown instead of force-closing.
+     * The report can be sent to the server, copied, or the app state reset.
+     */
+    private void showCrashScreen(String report, boolean canContinue) {
+        try {
+            LinearLayout root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setBackgroundColor(Color.parseColor("#0B0A1F"));
+            root.setPadding(dp(20), dp(20), dp(20), dp(20));
+
+            TextView title = new TextView(this);
+            title.setText("Shadow Admin\nیک خطای غیرمنتظره رخ داد");
+            title.setTextColor(Color.parseColor("#EAE8FA"));
+            title.setTextSize(18);
+            title.setTypeface(null, android.graphics.Typeface.BOLD);
+            root.addView(title);
+
+            TextView sub = new TextView(this);
+            sub.setText("گزارش خطا پایین آمده. با دکمه «ارسال گزارش» می‌توانی آن را برای سرور بفرستی تا سریع فیکس شود.");
+            sub.setTextColor(Color.parseColor("#9E9BC2"));
+            sub.setTextSize(13);
+            sub.setPadding(0, dp(10), 0, dp(10));
+            root.addView(sub);
+
+            ScrollView sv = new ScrollView(this);
+            LinearLayout.LayoutParams svLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+            svLp.setMargins(0, dp(6), 0, dp(6));
+            sv.setLayoutParams(svLp);
+            TextView tv = new TextView(this);
+            tv.setText(report);
+            tv.setTextColor(Color.parseColor("#EAE8FA"));
+            tv.setTextSize(11);
+            tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+            sv.addView(tv);
+            root.addView(sv);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(0, dp(10), 0, 0);
+            root.addView(row);
+
+            Button btnSend = crashBtn("ارسال گزارش", "#8B5CF6");
+            Button btnCopy = crashBtn("کپی", "#221D49");
+            row.addView(btnSend);
+            row.addView(btnCopy);
+
+            LinearLayout row2 = new LinearLayout(this);
+            row2.setOrientation(LinearLayout.HORIZONTAL);
+            row2.setPadding(0, dp(8), 0, 0);
+            root.addView(row2);
+
+            Button btnReset = crashBtn("پاک‌سازی کامل اپ", "#3A1D2E");
+            row2.addView(btnReset);
+
+            if (canContinue) {
+                Button btnGo = crashBtn("ادامه به برنامه", "#1B1743");
+                row2.addView(btnGo);
+                btnGo.setOnClickListener(v -> {
+                    CrashShield.clearPending(this);
+                    recreate();
+                });
+            }
+
+            btnSend.setOnClickListener(v -> {
+                btnSend.setEnabled(false);
+                btnSend.setText("در حال ارسال…");
+                final String rep = report;
+                new Thread(() -> {
+                    String res;
+                    try {
+                        CrashShield.sendNow(this, rep);
+                        CrashShield.clearPending(this);
+                        res = "گزارش ارسال شد — ممنون";
+                    } catch (Exception e) {
+                        res = "ارسال نشد (اینترنت/سرور): " + e.getMessage();
+                    }
+                    final String fres = res;
+                    runOnUiThread(() -> {
+                        btnSend.setEnabled(true);
+                        btnSend.setText("ارسال گزارش");
+                        Toast.makeText(this, fres, Toast.LENGTH_LONG).show();
+                    });
+                }, "shadow-crash-ui").start();
+            });
+
+            btnCopy.setOnClickListener(v -> {
+                try {
+                    Object cmSys = getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                    if (cmSys instanceof android.content.ClipboardManager) {
+                        ((android.content.ClipboardManager) cmSys).setPrimaryClip(
+                                android.content.ClipData.newPlainText("shadow-crash", report));
+                        Toast.makeText(this, "کپی شد", Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(this, "کپی نشد", Toast.LENGTH_SHORT).show();
+                }
+            });
+
+            btnReset.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setMessage("همه اطلاعات اپ (سرور، رمز، PIN) پاک شود و برنامه از صفر شروع شود؟")
+                    .setPositiveButton("پاک‌سازی", (d, w) -> {
+                        try {
+                            prefs.reset();
+                        } catch (Exception ignored) {
+                        }
+                        CrashShield.clearPending(this);
+                        recreate();
+                    })
+                    .setNegativeButton("انصراف", null)
+                    .show());
+
+            setContentView(root);
+        } catch (Throwable t2) {
+            // even the crash screen failed — fall back to plain text
+            try {
+                TextView tv = new TextView(this);
+                tv.setText(report);
+                tv.setTextIsSelectable(true);
+                tv.setTextSize(11);
+                setContentView(tv);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private Button crashBtn(String label, String color) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextColor(Color.parseColor("#EAE8FA"));
+        b.setTextSize(13);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(12));
+        bg.setColor(Color.parseColor(color));
+        b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(4), 0, dp(4), 0);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
     /* ---------------- screens ---------------- */
 
     private void showLogin() {
@@ -170,8 +332,9 @@ public class MainActivity extends Activity {
         mainView.setVisibility(View.GONE);
         pinView.setVisibility(View.GONE);
         etServer.setText(prefs.server().length() > 0 ? prefs.server() : DEFAULT_SERVER);
-        etUser.setText(prefs.user());
-        etPass.setText("");
+        // first launch convenience: the owner asked for shadow / shadow defaults
+        etUser.setText(prefs.user().length() > 0 ? prefs.user() : "shadow");
+        etPass.setText(prefs.pass().length() > 0 ? prefs.pass() : "shadow");
     }
 
     private void showPin(boolean setting) {

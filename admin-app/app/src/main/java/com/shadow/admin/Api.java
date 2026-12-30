@@ -233,7 +233,17 @@ public class Api {
                 main.post(new Runnable() {
                     @Override
                     public void run() {
-                        cb.done(fok, ferr);
+                        try {
+                            cb.done(fok, ferr);
+                        } catch (Throwable t) {
+                            // a UI callback bug must not take the app down
+                            try {
+                                android.content.Context cx = prefs.ctx();
+                                CrashShield.save(cx, t);
+                                CrashShield.sendAsync(cx, CrashShield.reportText(cx, t));
+                            } catch (Exception ignored) {
+                            }
+                        }
                     }
                 });
             }
