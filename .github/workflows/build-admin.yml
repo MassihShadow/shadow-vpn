@@ -52,7 +52,7 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p out
-          cp admin-app/app/build/outputs/apk/release/app-release.apk out/Shadow_Admin_2.0.0.apk
+          cp admin-app/app/build/outputs/apk/release/app-release.apk out/Shadow_Admin_2.0.1.apk
           ls -la out/
 
       - name: Upload artifact
@@ -65,8 +65,8 @@ jobs:
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: out/Shadow_Admin_2.0.0.apk
-          tag: admin-v2.0.0
+          file: out/Shadow_Admin_2.0.1.apk
+          tag: admin-v2.0.1
           overwrite: true
-          release_name: Shadow Admin v2.0.0
-          body: "Shadow Admin v2: طراحی جدید، لاگین چندمسیره (DNS امن + IP مستقیم)، PIN، نماینده‌ها (زیرادمین)، QR، جستجو/فیلتر/مرتب‌سازی، ساخت گروهی، دکمه‌های سریع، لینک‌های سه‌پروتکله (VLESS/VMESS/TROJAN)، کانفیگ سفارشی، تغییر رمز پنل و لاگ عملیات."
+          release_name: Shadow Admin v2.0.1
+          body: "Shadow Admin v2.0.1: تم بنفش‌سرمه‌ای جدید، مرتب‌سازی لیست (جدیدترین/نزدیک انقضا/بیشترین مصرف)، فیکس اتصال و بروزرسانی سرور. امکانات v2: لاگین چندمسیره (DNS امن + IP مستقیم)، PIN، نماینده‌ها (زیرادمین)، QR، جستجو/فیلتر، ساخت گروهی، دکمه‌های سریع، لینک‌های سه‌پروتکله (VLESS/VMESS/TROJAN)، کانفیگ سفارشی، تغییر رمز پنل و لاگ عملیات."

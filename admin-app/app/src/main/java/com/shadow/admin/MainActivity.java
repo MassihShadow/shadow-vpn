@@ -50,12 +50,15 @@ public class MainActivity extends Activity {
     private static final String[] STATUS_LABELS = {"فعال", "غیرفعال", "منقضی", "اتمام حجم"};
     private static final String[] FILTER_LABELS = {"همه", "فعال", "غیرفعال", "نزدیک انقضا", "تمام‌شده"};
 
+    private static final String[] SORT_LABELS = {
+            "مرتب‌سازی: جدیدترین", "مرتب‌سازی: نزدیک انقضا", "مرتب‌سازی: بیشترین مصرف"};
+
     private Prefs prefs;
     private Api api;
 
     private View loginView, mainView, pinView;
     private EditText etServer, etUser, etPass, etPin1, etPin2;
-    private TextView tvPinTitle, tvServer, tvRole, tvCount, tvEmpty;
+    private TextView tvPinTitle, tvServer, tvRole, tvCount, tvEmpty, btnSort;
     private EditText etSearch;
     private TextView[] filterChips = new TextView[5];
     private ListView list;
@@ -89,6 +92,7 @@ public class MainActivity extends Activity {
         tvRole = findViewById(R.id.tvRole);
         tvCount = findViewById(R.id.tvCount);
         tvEmpty = findViewById(R.id.tvEmpty);
+        btnSort = findViewById(R.id.btnSort);
         etSearch = findViewById(R.id.etSearch);
         list = findViewById(R.id.list);
         progress = findViewById(R.id.progress);
@@ -142,6 +146,10 @@ public class MainActivity extends Activity {
         findViewById(R.id.btnMasterQr).setOnClickListener(v -> showQr(masterSub(), "لینک ادمین"));
         btnAdmins.setOnClickListener(v -> openAdmins());
         btnSettings.setOnClickListener(v -> openSettings());
+        btnSort.setOnClickListener(v -> {
+            prefs.sortMode((prefs.sortMode() + 1) % SORT_LABELS.length);
+            applyFilter();
+        });
 
         findViewById(R.id.btnPinOk).setOnClickListener(v -> checkPin());
         findViewById(R.id.btnPinCancel).setOnClickListener(v -> finish());
@@ -200,11 +208,11 @@ public class MainActivity extends Activity {
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dp(18));
             if (i == sel) {
-                bg.setColor(Color.parseColor("#10B981"));
-                c.setTextColor(Color.parseColor("#052E1B"));
+                bg.setColor(Color.parseColor("#8B5CF6"));
+                c.setTextColor(Color.parseColor("#140E33"));
             } else {
-                bg.setColor(Color.parseColor("#1B2129"));
-                c.setTextColor(Color.parseColor("#8A94A6"));
+                bg.setColor(Color.parseColor("#221D49"));
+                c.setTextColor(Color.parseColor("#9E9BC2"));
             }
             c.setBackground(bg);
         }
@@ -336,6 +344,7 @@ public class MainActivity extends Activity {
             cmp = (a, b) -> Long.compare(b.createdTs, a.createdTs);
         }
         Collections.sort(shown, cmp);
+        btnSort.setText(SORT_LABELS[sort]);
         tvCount.setText(Fa.d(shown.size()) + " پروفایل");
         tvEmpty.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
         list.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
