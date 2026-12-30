@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
     private ListView list;
     private ProgressBar progress;
     private LinearLayout chipsRow;
-    private Button btnAdmins, btnSettings;
+    private TextView btnAdmins, btnSettings;
 
     private final List<Profile> all = new ArrayList<>();
     private final List<Profile> shown = new ArrayList<>();

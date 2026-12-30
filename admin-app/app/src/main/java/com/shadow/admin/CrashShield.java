@@ -81,7 +81,15 @@ public final class CrashShield {
             int n;
             while ((n = r.read(buf)) > 0) b.append(buf, 0, n);
             r.close();
-            return b.toString();
+            String report = b.toString();
+            // The report belongs to an older build (app was updated since the
+            // crash happened) — its cause is already fixed, so drop it instead
+            // of trapping the freshly updated app on the crash screen.
+            if (!report.startsWith("Shadow Admin v" + versionName(c))) {
+                clearPending(c);
+                return "";
+            }
+            return report;
         } catch (Exception e) {
             return "";
         }
